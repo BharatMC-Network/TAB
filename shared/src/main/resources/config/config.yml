@@ -281,7 +281,7 @@ per-world-playerlist:
       - paintball
       - bedwars
 
-compensate-for-packetevents-bug: false
+compensate-for-packetevents-bug: true
 
 #####################################################################
 # PROXY ONLY - THE FOLLOWING SECTION IS ONLY FOR PROXY INSTALLATION #
