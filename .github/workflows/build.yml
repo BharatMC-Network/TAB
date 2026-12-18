@@ -3,10 +3,13 @@ on:
   push:
     branches:
       - master
+  workflow_dispatch:
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6 # https://github.com/actions/checkout/releases
         with:
@@ -43,3 +46,24 @@ jobs:
         with:
           name: Click here to download
           path: "jar/build/libs/TAB v*+${{ github.run_number }}.jar"
+      - name: Prepare Release Assets & Checksum
+        id: rel
+        run: |
+          JAR=$(ls jar/build/libs/TAB\ v*+${{ github.run_number }}.jar | grep -v "1.20.5" | head -n 1)
+          test -f "$JAR"
+          sha256sum "$JAR" > "${JAR}.sha256"
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          TS=$(date +'%Y.%m.%d-%H%M')
+          echo "jar=$JAR" >> $GITHUB_OUTPUT
+          echo "sha=${JAR}.sha256" >> $GITHUB_OUTPUT
+          echo "tag=v6.3.0-${TS}-${SHORT_SHA}" >> $GITHUB_OUTPUT
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: TAB (${{ steps.rel.outputs.tag }})
+          body: "Automated build from `${{ github.sha }}` on `${{ github.ref_name }}`."
+          files: |
+            ${{ steps.rel.outputs.jar }}
+            ${{ steps.rel.outputs.sha }}
